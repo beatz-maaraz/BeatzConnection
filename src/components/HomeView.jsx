@@ -73,7 +73,7 @@ export default function HomeView({ onGoToDownload }) {
           <div className="hero-cta">
             <a
               className="btn"
-              href="#download"
+              href="/download"
               onClick={(e) => {
                 e.preventDefault();
                 onGoToDownload();
@@ -230,7 +230,7 @@ export default function HomeView({ onGoToDownload }) {
           <small>
             Windows 10 and 11 · Android phones ·{' '}
             <a
-              href="#download"
+              href="/download"
               style={{ color: 'var(--accent)', cursor: 'pointer' }}
               onClick={(e) => {
                 e.preventDefault();

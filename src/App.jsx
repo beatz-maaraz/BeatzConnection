@@ -12,14 +12,28 @@ const VIEW_ORDER = {
   download: 2,
 };
 
-function parseHashToView(hash) {
-  if (hash === '#features') return 'features';
-  if (hash === '#download' || hash === '#changelog') return 'download';
+function parseLocationToView(pathname, hash) {
+  const cleanPath = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/';
+  if (cleanPath === '/features' || hash === '#features') return 'features';
+  if (
+    cleanPath === '/download' ||
+    cleanPath === '/changelog' ||
+    hash === '#download' ||
+    hash === '#changelog'
+  ) {
+    return 'download';
+  }
   return 'home';
 }
 
+function viewToPath(view) {
+  return view === 'home' ? '/' : `/${view}`;
+}
+
 export default function App() {
-  const [view, setView] = useState(() => parseHashToView(window.location.hash));
+  const [view, setView] = useState(() =>
+    parseLocationToView(window.location.pathname, window.location.hash)
+  );
   const [slideDirection, setSlideDirection] = useState('none');
   const [connectionMode, setConnectionMode] = useState('lan');
   const [sceneReady, setSceneReady] = useState(false);
@@ -35,8 +49,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const current = parseHashToView(window.location.hash);
+    // Normalize legacy #hash URLs to clean paths on initial load
+    if (window.location.hash && window.history.replaceState) {
+      const initial = parseLocationToView(window.location.pathname, window.location.hash);
+      window.history.replaceState({ view: initial }, '', viewToPath(initial));
+    }
+
+    const handlePopState = () => {
+      const current = parseLocationToView(window.location.pathname, window.location.hash);
       setView((prev) => {
         if (prev !== current) {
           setSlideDirection(
@@ -48,8 +68,8 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   useEffect(() => {
@@ -72,14 +92,13 @@ export default function App() {
       return newView;
     });
 
-    if (newView === 'home') {
+    const targetPath = viewToPath(newView);
+    if (window.location.pathname !== targetPath || window.location.hash) {
       if (window.history.pushState) {
-        window.history.pushState(null, '', window.location.pathname);
+        window.history.pushState({ view: newView }, '', targetPath);
       } else {
-        window.location.hash = '';
+        window.location.pathname = targetPath;
       }
-    } else {
-      window.location.hash = `#${newView}`;
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);

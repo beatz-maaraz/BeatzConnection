@@ -1,9 +1,9 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
 
 const NAV_ITEMS = [
-  { id: 'home', label: 'Home', href: '#home' },
-  { id: 'features', label: 'Features', href: '#features' },
-  { id: 'download', label: 'Download', href: '#download' },
+  { id: 'home', label: 'Home', href: '/' },
+  { id: 'features', label: 'Features', href: '/features' },
+  { id: 'download', label: 'Download', href: '/download' },
 ];
 
 export default function Navbar({ activeView, onViewChange }) {
@@ -42,7 +42,7 @@ export default function Navbar({ activeView, onViewChange }) {
     <header className="topbar">
       <div className="topbar-inner">
         <a
-          href="#home"
+          href="/"
           className="brand"
           onClick={(e) => {
             e.preventDefault();
@@ -84,7 +84,7 @@ export default function Navbar({ activeView, onViewChange }) {
         </nav>
 
         <a
-          href="#download"
+          href="/download"
           className="btn nav-cta"
           onClick={(e) => {
             e.preventDefault();
