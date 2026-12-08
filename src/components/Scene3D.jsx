@@ -154,19 +154,22 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     let my = 0;
     let mode = 'lan';
 
+    let isMobile = window.innerWidth < 760;
+    let isPortrait = window.innerWidth < window.innerHeight;
+
     const renderer = new THREE.WebGLRenderer({
       canvas: cv,
       antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 65);
+    const camera = new THREE.PerspectiveCamera(isPortrait ? 42 : 35, 1, 0.1, 65);
 
     // Studio environment map for crisp metallic & glass reflections
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -974,6 +977,8 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
 
     let cachedPanes = [];
     let maxScroll = 0;
+    let scrollIndex = 0;
+    let curScrollIndex = 0;
 
     function refreshLayoutMetrics() {
       cachedPanes = Array.from(document.querySelectorAll('.pane'));
@@ -993,6 +998,7 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
         s += Math.max(0, Math.min(1, (vh * 0.5 - r.top) / r.height));
       }
       s = Math.max(0, Math.min(N - 1, s - 0.5));
+      scrollIndex = s;
       const i = Math.min(Math.floor(s), N - 2);
       const f = s - i;
       const e = f * f * (3 - 2 * f);
@@ -1012,14 +1018,23 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     function resize() {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      isMobile = w < 760;
+      isPortrait = w < h;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      camera.fov = isPortrait ? 42 : 35;
       camera.updateProjectionMatrix();
       refreshLayoutMetrics();
       readScroll();
     }
 
     const onPointerMove = (e) => {
+      if (isMobile) {
+        mx = 0;
+        my = 0;
+        return;
+      }
       mx = e.clientX / window.innerWidth - 0.5;
       my = e.clientY / window.innerHeight - 0.5;
     };
@@ -1076,18 +1091,30 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       for (let k = 0; k < 12; k++) {
         cur[k] += (tgt[k] - cur[k]) * alpha;
       }
+      curScrollIndex += (scrollIndex - curScrollIndex) * alpha;
 
-      const portraitPull = camera.aspect < 1 ? (1 - camera.aspect) * 4.4 : 0;
+      // Mobile portrait framing: keep both devices inside narrow viewports and
+      // position them cleanly below the hero text (index 0) or above bottom cards (index >= 1)
+      const portraitFactor = isPortrait ? Math.min(1, Math.max(0, (0.9 - camera.aspect) / 0.45)) : 0;
+      const portraitPull = isPortrait ? Math.max(0, 0.9 - camera.aspect) * 9.5 : 0;
+      const mobileSpread = isPortrait ? 0.56 : 1;
+      const heroToCardBlend = Math.min(1, Math.max(0, curScrollIndex));
+      const mobileLookOffsetY = isPortrait ? 1.45 - heroToCardBlend * 2.6 : 0;
+      const panScale = isPortrait ? 0.55 : 1;
 
       camera.position.set(
-        cur[0] + (still ? 0 : mx * 0.55),
-        cur[1] + (still ? 0 : -my * 0.38),
+        cur[0] * panScale + (still || isMobile ? 0 : mx * 0.55),
+        cur[1] + (still || isMobile ? 0 : -my * 0.38),
         cur[2] + portraitPull
       );
-      look.set(cur[3], cur[4], cur[5]);
+      look.set(cur[3] * panScale, cur[4] + mobileLookOffsetY, cur[5]);
       camera.lookAt(look);
 
-      const sp = cur[11];
+      const sp = cur[11] * mobileSpread;
+      const devScale = 1 - portraitFactor * 0.12;
+      phone.scale.setScalar(devScale);
+      pc.scale.setScalar(devScale * (isPortrait ? 0.92 : 1));
+
       phone.position.set(-3.45 * sp, -0.05 + (still ? 0 : Math.sin(t * 0.85) * 0.065), 0);
       phone.rotation.y = cur[6];
       phoneFloorGlow.position.x = phone.position.x;
@@ -1128,8 +1155,9 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
         dots[i].material.opacity = cur[9] * (0.25 + 0.75 * edgeFade);
       }
 
-      // Throttle 2D canvas texture uploads to ~30fps for smooth performance
-      if (t - lastCanvasUpdate >= 0.032 || lastCanvasUpdate < 0) {
+      // Throttle 2D canvas texture uploads (~24fps mobile / ~30fps desktop)
+      const canvasInterval = isMobile ? 0.042 : 0.032;
+      if (t - lastCanvasUpdate >= canvasInterval || lastCanvasUpdate < 0) {
         lastCanvasUpdate = t;
         drawPhoneCanvas(fu(t), fv(t), cur[10], t);
         drawPCCanvas(fu(t - 0.15), fv(t - 0.15));

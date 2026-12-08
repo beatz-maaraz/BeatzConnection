@@ -1530,6 +1530,12 @@ code {
 }
 
 @media (max-width: 760px) {
+  body::after {
+    display: none;
+  }
+  .topbar {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  }
   .brand-ver,
   .nav-cta {
     display: none;
@@ -1537,9 +1543,14 @@ code {
   .topbar-inner {
     gap: 8px;
   }
+  .brand {
+    font-size: 0.94rem;
+    white-space: nowrap;
+  }
   .nav-pills a {
-    padding: 6px 11px;
-    font-size: 0.78rem;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
   }
   .tm-row {
     grid-template-columns: 32px 1fr;
@@ -1556,20 +1567,37 @@ code {
   .pane, .pane.r {
     align-items: flex-end;
     justify-content: center;
-    padding: 70px 16px 44px;
+    padding: 36vh 16px 28px;
   }
   .pane.top {
     align-items: flex-start;
-    padding-top: 115px;
+    padding: 86px 18px 40vh;
+  }
+  .hero-t::before {
+    margin-bottom: 12px;
+    font-size: 0.65rem;
   }
   .hero-t h1 {
-    font-size: clamp(3.1rem, 16vw, 5.2rem);
+    font-size: clamp(2.4rem, 11vw, 4rem);
+    margin-bottom: 12px;
+  }
+  .hero-cta {
+    margin-top: 16px;
+    gap: 10px;
+  }
+  .hero-cta .btn {
+    margin: 0;
+    padding: 12px 18px;
+    font-size: 0.88rem;
   }
   .card {
     width: 100%;
     max-width: none;
     border-radius: 21px;
-    padding: 24px;
+    padding: 20px;
+    background: linear-gradient(145deg, rgba(20, 25, 34, 0.9), rgba(9, 12, 18, 0.86));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
   .nav {
     right: 12px;
@@ -1595,6 +1623,26 @@ code {
   .facts dt {
     border-bottom: 0;
     padding-bottom: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+  }
+  .brand {
+    font-size: 0.86rem;
+  }
+  .nav-pills a {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+  .mk-body {
+    grid-template-columns: 1fr;
+  }
+  .card .btn {
+    width: 100%;
+    margin: 10px 0 0;
   }
 }
 
