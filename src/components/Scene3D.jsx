@@ -987,7 +987,9 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
 
     function readScroll() {
       if (!isVisibleRef.current) return;
-      if (cachedPanes.length === 0) refreshLayoutMetrics();
+      if (cachedPanes.length === 0 || !cachedPanes[0].isConnected) {
+        refreshLayoutMetrics();
+      }
       const N = cachedPanes.length;
       if (N === 0) return;
 
@@ -995,6 +997,7 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       let s = 0;
       for (let idx = 0; idx < N; idx++) {
         const r = cachedPanes[idx].getBoundingClientRect();
+        if (r.height <= 0) continue;
         s += Math.max(0, Math.min(1, (vh * 0.5 - r.top) / r.height));
       }
       s = Math.max(0, Math.min(N - 1, s - 0.5));
@@ -1059,6 +1062,11 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       if (!isVisibleRef.current && renderPausedRef.current) {
         animId = null;
         return;
+      }
+
+      if (isVisibleRef.current && (cachedPanes.length === 0 || !cachedPanes[0].isConnected)) {
+        refreshLayoutMetrics();
+        readScroll();
       }
 
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -1168,6 +1176,25 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     }
 
     resumeLoopRef.current = () => {
+      cachedPanes = [];
+      refreshLayoutMetrics();
+      readScroll();
+      for (let k = 0; k < 12; k++) {
+        cur[k] = tgt[k];
+      }
+      curScrollIndex = scrollIndex;
+      lastCanvasUpdate = -1;
+
+      requestAnimationFrame(() => {
+        if (!isVisibleRef.current) return;
+        refreshLayoutMetrics();
+        readScroll();
+        for (let k = 0; k < 12; k++) {
+          cur[k] = tgt[k];
+        }
+        curScrollIndex = scrollIndex;
+      });
+
       if (!animId) {
         clock.getDelta();
         animId = requestAnimationFrame(frame);

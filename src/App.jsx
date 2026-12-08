@@ -33,7 +33,7 @@ export default function App() {
         }
         return current;
       });
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
     window.addEventListener('hashchange', handleHashChange);
@@ -48,6 +48,7 @@ export default function App() {
     } else {
       document.title = 'Download & What’s New – BeatzConnect';
     }
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [view]);
 
   const handleViewChange = useCallback((newView) => {
@@ -60,9 +61,10 @@ export default function App() {
     });
 
     if (newView === 'home') {
-      window.location.hash = '';
       if (window.history.pushState) {
         window.history.pushState(null, '', window.location.pathname);
+      } else {
+        window.location.hash = '';
       }
     } else {
       window.location.hash = `#${newView}`;

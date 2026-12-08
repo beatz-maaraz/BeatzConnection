@@ -42,16 +42,18 @@
 }
 
 html {
-  background: #07090d;
+  background: #05070b;
   scroll-padding-top: env(safe-area-inset-top, 0px);
 }
 
 body {
   margin: 0;
   background:
-    radial-gradient(ellipse at 50% 5%, rgba(255, 181, 71, 0.12), transparent 34%),
-    radial-gradient(ellipse at 85% 48%, rgba(44, 103, 160, 0.13), transparent 35%),
-    linear-gradient(180deg, #090c12 0%, #06080c 48%, #090c12 100%);
+    radial-gradient(ellipse 75% 50% at 50% 0%, rgba(255, 181, 71, 0.14), transparent 58%),
+    radial-gradient(ellipse 60% 50% at 88% 42%, rgba(56, 120, 190, 0.15), transparent 55%),
+    radial-gradient(ellipse 55% 45% at 12% 82%, rgba(23, 77, 110, 0.14), transparent 55%),
+    linear-gradient(180deg, #080b11 0%, #05070b 52%, #070a10 100%);
+  background-attachment: fixed;
   color: var(--text);
   font: 400 16px/1.55 "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
   overflow-x: hidden;
@@ -64,12 +66,14 @@ body::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.24;
+  opacity: 0.34;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: linear-gradient(to bottom, black, transparent 88%);
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.14) 1px, transparent 0),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px, 96px 96px, 96px 96px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 78% at 50% 34%, black 22%, transparent 92%);
+  mask-image: radial-gradient(ellipse 88% 78% at 50% 34%, black 22%, transparent 92%);
 }
 
 body::after {
@@ -523,17 +527,50 @@ small {
   }
 }
 
-/* Page / Download */
+/* Page / Features & Download */
 .page {
+  position: relative;
+  isolation: isolate;
   max-width: 1100px;
   margin: 0 auto;
   padding: 120px 22px 64px;
+}
+
+.page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(720px circle at 16% 18%, rgba(255, 181, 71, 0.12), transparent 60%),
+    radial-gradient(660px circle at 86% 68%, rgba(84, 142, 208, 0.14), transparent 62%);
+}
+
+.page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.45;
+  background: repeating-radial-gradient(
+    circle at 50% -18%,
+    rgba(255, 255, 255, 0.045) 0 1px,
+    transparent 1px 92px
+  );
+  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 10%, black 15%, transparent 85%);
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 10%, black 15%, transparent 85%);
 }
 
 .page h1 {
   max-width: none;
   font-size: clamp(2.8rem, 7vw, 5.5rem);
   letter-spacing: -0.07em;
+  background: linear-gradient(115deg, #fff 10%, #d7dce4 52%, #ffcf83 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .page h2 {
