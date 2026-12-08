@@ -10,7 +10,6 @@
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  scroll-behavior: smooth;
 }
 
 @media (prefers-color-scheme: light) {
@@ -76,16 +75,6 @@ body::before {
   mask-image: radial-gradient(ellipse 88% 78% at 50% 34%, black 22%, transparent 92%);
 }
 
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0.11;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
-}
-
 #root {
   min-height: 100vh;
   position: relative;
@@ -134,6 +123,7 @@ main, .page {
   display: flex;
   align-items: center;
   padding: clamp(78px, 10vh, 130px) clamp(20px, 7vw, 110px);
+  contain: layout style;
 }
 
 .pane.r {
@@ -214,13 +204,13 @@ p {
   max-width: 470px;
   padding: clamp(24px, 3vw, 38px);
   border-radius: 24px;
-  background: linear-gradient(145deg, rgba(24, 30, 40, 0.82), rgba(9, 12, 18, 0.72));
+  background: linear-gradient(145deg, rgba(24, 30, 40, 0.86), rgba(9, 12, 18, 0.78));
   border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow: 0 30px 100px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  transform-style: preserve-3d;
-  transition: border-color 0.35s, box-shadow 0.35s;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  contain: layout style;
+  transition: border-color 0.3s, box-shadow 0.3s;
 }
 
 .card::before {
@@ -786,22 +776,20 @@ details p {
   color: #b2b2b2;
 }
 
-/* Card scroll reveal */
+/* Card scroll reveal (GPU-composited transform + opacity only) */
 .reveal {
   opacity: 0;
-  transform: translate3d(0, 42px, 0) scale(0.985);
-  filter: blur(7px);
-  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.9s;
+  transform: translate3d(0, 32px, 0) scale(0.985);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  filter: blur(0);
 }
 
 .pane.r .card.reveal {
-  transform: translate3d(42px, 25px, 0) scale(0.985);
+  transform: translate3d(32px, 18px, 0) scale(0.985);
 }
 
 .pane.r .card.reveal.is-visible {

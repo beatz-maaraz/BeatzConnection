@@ -18,18 +18,24 @@ export default function Navbar({ activeView, onViewChange }) {
   const updateIndicator = useCallback(() => {
     const target = itemRefs.current[activeView];
     if (target && pillGroupRef.current) {
+      const x = target.offsetLeft;
+      const width = target.offsetWidth;
       setIndicatorStyle({
-        x: target.offsetLeft,
-        width: target.offsetWidth,
+        x,
+        width,
         opacity: 1,
       });
     }
   }, [activeView]);
 
   useEffect(() => {
-    updateIndicator();
-    window.addEventListener('resize', updateIndicator);
-    return () => window.removeEventListener('resize', updateIndicator);
+    const rafId = requestAnimationFrame(updateIndicator);
+    const onResize = () => requestAnimationFrame(updateIndicator);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+    };
   }, [updateIndicator]);
 
   return (

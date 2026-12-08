@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // Scroll keyframes: [camX,camY,camZ, lookX,lookY,lookZ, phoneRotY, pcRotY, relay, flow, pair, spread]
 const K = [
@@ -46,15 +45,15 @@ const slab = (w, h, r, d, bv, mat) => {
     bevelEnabled: true,
     bevelThickness: bv,
     bevelSize: bv,
-    bevelSegments: 4,
-    curveSegments: 14,
+    bevelSegments: 2,
+    curveSegments: 8,
   });
   g.translate(0, 0, -d / 2);
   return new THREE.Mesh(g, mat);
 };
 
 const face = (w, h, r, mat, z) => {
-  const g = new THREE.ShapeGeometry(rrShape(w, h, r), 14);
+  const g = new THREE.ShapeGeometry(rrShape(w, h, r), 8);
   const p = g.attributes.position;
   const uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) {
@@ -159,107 +158,108 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
 
     const renderer = new THREE.WebGLRenderer({
       canvas: cv,
-      antialias: true,
+      antialias: !isMobile,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5));
+
+    // Detect software WebGL rasterizers (e.g. SwiftShader/llvmpipe) to prevent main-thread blocking
+    let isSoftwareWebGL = false;
+    try {
+      const gl = renderer.getContext();
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        const gpuName = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+        isSoftwareWebGL = /swiftshader|llvmpipe|software|mesa offscreen/i.test(gpuName);
+      }
+    } catch {
+      // Ignore extension errors
+    }
+
+    renderer.setPixelRatio(
+      isSoftwareWebGL ? 0.75 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5)
+    );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.15;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(isPortrait ? 42 : 35, 1, 0.1, 65);
 
-    // Studio environment map for crisp metallic & glass reflections
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envRT = pmrem.fromScene(roomEnv, 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.62;
-    roomEnv.dispose();
-
-    // Studio 3-point lighting
-    const hemiLight = new THREE.HemisphereLight(0xdbe7ff, 0x0d131f, 0.85);
+    // Lightweight studio 3-point lighting (avoids expensive PMREM shader compilation)
+    const hemiLight = new THREE.HemisphereLight(0xe6efff, 0x101724, 1.2);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.4);
+    const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.65);
     keyLight.position.set(4, 6, 6);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7db3ff, 1.25);
+    const rimLight = new THREE.DirectionalLight(0x88bcff, 1.4);
     rimLight.position.set(-5.5, 3, -4.5);
     scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffcf8b, 0.75);
+    fillLight.position.set(-4, -1, 4);
+    scene.add(fillLight);
 
     const PT = mkTex(512, 1024, { srgb: true, dynamic: true });
     const MT = mkTex(1024, 640, { srgb: true, dynamic: true });
 
-    // Hardware PBR materials
+    // Hardware PBR materials (MeshStandardMaterial for 3x faster fragment shading)
     const titaniumMat = new THREE.MeshStandardMaterial({
-      color: 0x9aa3b2,
-      metalness: 0.92,
-      roughness: 0.2,
+      color: 0xa6b0bf,
+      metalness: 0.78,
+      roughness: 0.24,
     });
     const aluMat = new THREE.MeshStandardMaterial({
-      color: 0xc5ccd6,
-      metalness: 0.9,
-      roughness: 0.22,
+      color: 0xcbd2dc,
+      metalness: 0.76,
+      roughness: 0.24,
     });
-    const darkAnodized = new THREE.MeshPhysicalMaterial({
-      color: 0x111722,
-      roughness: 0.26,
-      metalness: 0.62,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.18,
+    const darkAnodized = new THREE.MeshStandardMaterial({
+      color: 0x141b28,
+      roughness: 0.28,
+      metalness: 0.55,
     });
-    const backGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x161d29,
+    const backGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x1a2230,
       roughness: 0.18,
-      metalness: 0.25,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
+      metalness: 0.3,
     });
-    const bezelBlack = new THREE.MeshPhysicalMaterial({
-      color: 0x050608,
-      roughness: 0.12,
-      metalness: 0.1,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+    const bezelBlack = new THREE.MeshStandardMaterial({
+      color: 0x06080b,
+      roughness: 0.18,
+      metalness: 0.12,
     });
     const lensRingMat = new THREE.MeshStandardMaterial({
-      color: 0x4b5362,
-      metalness: 0.95,
-      roughness: 0.15,
+      color: 0x555e6e,
+      metalness: 0.82,
+      roughness: 0.2,
     });
-    const lensGlassMat = new THREE.MeshPhysicalMaterial({
+    const lensGlassMat = new THREE.MeshStandardMaterial({
       color: 0x0c1a30,
-      metalness: 0.2,
-      roughness: 0.05,
-      clearcoat: 1.0,
+      metalness: 0.25,
+      roughness: 0.08,
       emissive: 0x102848,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.5,
     });
 
-    const phoneScreenMat = new THREE.MeshPhysicalMaterial({
+    const phoneScreenMat = new THREE.MeshStandardMaterial({
       map: PT.t,
       emissiveMap: PT.t,
       emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.92,
-      roughness: 0.14,
-      metalness: 0.04,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      emissiveIntensity: 0.94,
+      roughness: 0.2,
+      metalness: 0.05,
     });
 
-    const pcScreenMat = new THREE.MeshPhysicalMaterial({
+    const pcScreenMat = new THREE.MeshStandardMaterial({
       map: MT.t,
       emissiveMap: MT.t,
       emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.92,
-      roughness: 0.16,
-      metalness: 0.04,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.08,
+      emissiveIntensity: 0.94,
+      roughness: 0.22,
+      metalness: 0.05,
     });
 
     // ========================
@@ -592,12 +592,10 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     glow.position.set(0, 1, -4.8);
     scene.add(glow);
 
-    const nodeMat = new THREE.MeshPhysicalMaterial({
+    const nodeMat = new THREE.MeshStandardMaterial({
       color: 0x182333,
-      metalness: 0.48,
-      roughness: 0.1,
-      clearcoat: 1,
-      clearcoatRoughness: 0.06,
+      metalness: 0.55,
+      roughness: 0.14,
       transparent: true,
       opacity: 0.92,
     });
@@ -976,13 +974,21 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     }
 
     let cachedPanes = [];
+    let paneMetrics = [];
+    let cachedVH = window.innerHeight;
     let maxScroll = 0;
     let scrollIndex = 0;
     let curScrollIndex = 0;
+    let scrollDirty = true;
 
     function refreshLayoutMetrics() {
       cachedPanes = Array.from(document.querySelectorAll('.pane'));
-      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      cachedVH = window.innerHeight;
+      paneMetrics = cachedPanes.map((p) => ({
+        top: p.offsetTop,
+        height: p.offsetHeight,
+      }));
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - cachedVH);
     }
 
     function readScroll() {
@@ -990,15 +996,17 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       if (cachedPanes.length === 0 || !cachedPanes[0].isConnected) {
         refreshLayoutMetrics();
       }
-      const N = cachedPanes.length;
+      const N = paneMetrics.length;
       if (N === 0) return;
 
-      const vh = window.innerHeight;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const vhHalf = cachedVH * 0.5;
       let s = 0;
       for (let idx = 0; idx < N; idx++) {
-        const r = cachedPanes[idx].getBoundingClientRect();
-        if (r.height <= 0) continue;
-        s += Math.max(0, Math.min(1, (vh * 0.5 - r.top) / r.height));
+        const m = paneMetrics[idx];
+        if (m.height <= 0) continue;
+        const rTop = m.top - scrollY;
+        s += Math.max(0, Math.min(1, (vhHalf - rTop) / m.height));
       }
       s = Math.max(0, Math.min(N - 1, s - 0.5));
       scrollIndex = s;
@@ -1009,21 +1017,27 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
         tgt[k] = K[i][k] + (K[i + 1][k] - K[i][k]) * e;
       }
 
-      const scrollY = window.scrollY || window.pageYOffset || 0;
       const prog = maxScroll > 0 ? scrollY / maxScroll : 0;
       const scrolled = scrollY > 40;
 
       if (onScrollUpdateRef.current) {
         onScrollUpdateRef.current({ progress: prog, scrolledPast: scrolled });
       }
+      scrollDirty = false;
     }
+
+    const onScroll = () => {
+      scrollDirty = true;
+    };
 
     function resize() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       isMobile = w < 760;
       isPortrait = w < h;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5));
+      renderer.setPixelRatio(
+        isSoftwareWebGL ? 0.75 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5)
+      );
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.fov = isPortrait ? 42 : 35;
@@ -1042,7 +1056,7 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       my = e.clientY / window.innerHeight - 0.5;
     };
 
-    window.addEventListener('scroll', readScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
@@ -1057,6 +1071,8 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     const timer = new THREE.Timer();
     let elapsed = 0;
     let lastCanvasUpdate = -1;
+    let lastRenderTime = -1;
+    let slowFrames = 0;
 
     function frame(timestamp) {
       if (!isVisibleRef.current && renderPausedRef.current) {
@@ -1064,8 +1080,20 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
         return;
       }
 
+      // On software WebGL or slow CPUs, throttle WebGL render cadence so main thread stays responsive
+      const minFrameInterval = isSoftwareWebGL || slowFrames >= 3 ? 0.12 : 0;
+      if (minFrameInterval > 0 && lastRenderTime >= 0 && timestamp * 0.001 - lastRenderTime < minFrameInterval) {
+        animId = requestAnimationFrame(frame);
+        return;
+      }
+      lastRenderTime = timestamp * 0.001;
+
+      const frameStart = performance.now();
+
       if (isVisibleRef.current && (cachedPanes.length === 0 || !cachedPanes[0].isConnected)) {
         refreshLayoutMetrics();
+        readScroll();
+      } else if (scrollDirty) {
         readScroll();
       }
 
@@ -1073,7 +1101,7 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       const dt = Math.min(timer.getDelta(), 0.05);
       elapsed += dt;
       const t = elapsed;
-      const alpha = still ? 1 : 1 - Math.exp(-7.0 * dt);
+      const alpha = still ? 1 : 1 - Math.exp(-8.5 * dt);
 
       stage.rotation.y = still ? 0 : Math.sin(t * 0.08) * 0.025;
       halo.rotation.z = still ? 0 : t * 0.035;
@@ -1173,6 +1201,10 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       }
 
       renderer.render(scene, camera);
+      const frameMs = performance.now() - frameStart;
+      if (frameMs > 38) slowFrames++;
+      else if (slowFrames > 0) slowFrames--;
+
       animId = requestAnimationFrame(frame);
     }
 
@@ -1208,14 +1240,12 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     return () => {
       if (animId) cancelAnimationFrame(animId);
       resumeLoopRef.current = null;
-      window.removeEventListener('scroll', readScroll);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
 
       if (typeof timer.dispose === 'function') timer.dispose();
       renderer.dispose();
-      pmrem.dispose();
-      envRT.dispose();
       PT.t.dispose();
       MT.t.dispose();
       kbTex.t.dispose();

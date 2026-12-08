@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
-import Scene3D from './components/Scene3D';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import HomeView from './components/HomeView';
-import FeaturesHub from './components/FeaturesHub';
-import DownloadView from './components/DownloadView';
+
+const Scene3D = lazy(() => import('./components/Scene3D'));
+const FeaturesHub = lazy(() => import('./components/FeaturesHub'));
+const DownloadView = lazy(() => import('./components/DownloadView'));
 
 const VIEW_ORDER = {
   home: 0,
@@ -21,6 +22,17 @@ export default function App() {
   const [view, setView] = useState(() => parseHashToView(window.location.hash));
   const [slideDirection, setSlideDirection] = useState('none');
   const [connectionMode, setConnectionMode] = useState('lan');
+  const [sceneReady, setSceneReady] = useState(false);
+
+  useEffect(() => {
+    let handle;
+    if (typeof window.requestIdleCallback === 'function') {
+      handle = window.requestIdleCallback(() => setSceneReady(true), { timeout: 300 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    handle = setTimeout(() => setSceneReady(true), 80);
+    return () => clearTimeout(handle);
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -74,7 +86,11 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Scene3D isVisible={view === 'home'} connectionMode={connectionMode} />
+      {sceneReady && (
+        <Suspense fallback={null}>
+          <Scene3D isVisible={view === 'home'} connectionMode={connectionMode} />
+        </Suspense>
+      )}
       <Navbar activeView={view} onViewChange={handleViewChange} />
 
       <div
@@ -96,13 +112,19 @@ export default function App() {
           />
         )}
         {view === 'features' && (
-          <FeaturesHub
-            connectionMode={connectionMode}
-            onModeChange={setConnectionMode}
-            onGoToDownload={() => handleViewChange('download')}
-          />
+          <Suspense fallback={null}>
+            <FeaturesHub
+              connectionMode={connectionMode}
+              onModeChange={setConnectionMode}
+              onGoToDownload={() => handleViewChange('download')}
+            />
+          </Suspense>
         )}
-        {view === 'download' && <DownloadView />}
+        {view === 'download' && (
+          <Suspense fallback={null}>
+            <DownloadView />
+          </Suspense>
+        )}
       </div>
     </div>
   );

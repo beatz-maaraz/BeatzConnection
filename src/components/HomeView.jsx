@@ -9,11 +9,20 @@ export default function HomeView({ onGoToDownload }) {
     const root = containerRef.current;
     if (!root) return;
 
-    const cards = root.querySelectorAll('.card');
+    const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    const cards = isFinePointer ? root.querySelectorAll('.card') : [];
+    let rafHandle = 0;
     const handlePointerMove = (e) => {
-      const r = e.currentTarget.getBoundingClientRect();
-      e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+      const card = e.currentTarget;
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      if (rafHandle) return;
+      rafHandle = requestAnimationFrame(() => {
+        rafHandle = 0;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${clientX - r.left}px`);
+        card.style.setProperty('--my', `${clientY - r.top}px`);
+      });
     };
 
     cards.forEach((card) => {
@@ -31,12 +40,13 @@ export default function HomeView({ onGoToDownload }) {
           }
         });
       },
-      { threshold: 0.16, rootMargin: '0px 0px -8% 0px' }
+      { threshold: 0.14, rootMargin: '0px 0px -6% 0px' }
     );
 
     revealTargets.forEach((el) => observer.observe(el));
 
     return () => {
+      if (rafHandle) cancelAnimationFrame(rafHandle);
       cards.forEach((card) => {
         card.removeEventListener('pointermove', handlePointerMove);
       });
