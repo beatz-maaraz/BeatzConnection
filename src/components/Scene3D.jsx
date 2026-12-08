@@ -1273,7 +1273,7 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       ref={canvasRef}
       id="c"
       className={isVisible ? 'canvas-visible' : 'canvas-hidden'}
-      aria-label="3D model of a phone controlling a Windows PC that moves as you scroll"
+      aria-label="3D preview of using an Android phone as a wireless mouse, phone trackpad, and remote keyboard to control a Windows 11 PC over Wi-Fi or cloud relay"
     />
   );
 }

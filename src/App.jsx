@@ -73,13 +73,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (view === 'home') {
-      document.title = 'BeatzConnect – Control Your Windows PC from Anywhere';
-    } else if (view === 'features') {
-      document.title = 'Features – BeatzConnect';
-    } else {
-      document.title = 'Download & What’s New – BeatzConnect';
+    let title = 'BeatzConnect – Use Phone as Mouse & Keyboard | Remote Mouse App for Windows PC';
+    let desc =
+      'Use your phone as a wireless mouse, phone trackpad, and remote keyboard to control your Windows 11 & 10 PC from your phone over Wi-Fi or cloud relay.';
+
+    if (view === 'features') {
+      title = 'Features – Wireless Mouse, Keyboard, Task Manager & Media Remote | BeatzConnect';
+      desc =
+        'Explore dual-mode Wi-Fi & cloud relay connectivity, precision phone trackpad, wireless keyboard app, PC media remote, Task Manager, and biometric lock/unlock for Windows.';
+    } else if (view === 'download') {
+      title = 'Download BeatzConnect – Android & Windows 11/10 Remote Mouse & Phone Link App';
+      desc =
+        'Download BeatzConnect for Windows 10/11 and Android. Connect Android to Windows PC with QR code pairing to use your phone as a wireless mouse, trackpad, and media remote.';
     }
+
+    document.title = title;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', desc);
+
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [view]);
 
