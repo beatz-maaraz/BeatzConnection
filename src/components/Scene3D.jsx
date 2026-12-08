@@ -1054,11 +1054,11 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
     const tan = new THREE.Vector3();
     const lookTarget = new THREE.Vector3();
     const look = new THREE.Vector3();
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
     let elapsed = 0;
     let lastCanvasUpdate = -1;
 
-    function frame() {
+    function frame(timestamp) {
       if (!isVisibleRef.current && renderPausedRef.current) {
         animId = null;
         return;
@@ -1069,7 +1069,8 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
         readScroll();
       }
 
-      const dt = Math.min(clock.getDelta(), 0.05);
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.05);
       elapsed += dt;
       const t = elapsed;
       const alpha = still ? 1 : 1 - Math.exp(-7.0 * dt);
@@ -1196,7 +1197,7 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       });
 
       if (!animId) {
-        clock.getDelta();
+        timer.reset();
         animId = requestAnimationFrame(frame);
       }
     };
@@ -1211,6 +1212,7 @@ export default function Scene3D({ isVisible, onScrollUpdate }) {
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
 
+      if (typeof timer.dispose === 'function') timer.dispose();
       renderer.dispose();
       pmrem.dispose();
       envRT.dispose();
